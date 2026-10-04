@@ -13,6 +13,8 @@ import platform
 import signal
 import shutil
 import argparse
+# torch must load its cuda and cudnn libraries before onnxruntime and tensorflow, otherwise the face enhancer crashes
+import torch
 import onnxruntime
 import tensorflow
 import roop.globals
