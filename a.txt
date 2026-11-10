@@ -4,7 +4,9 @@ torch==2.7.0 ; sys_platform == 'win32'
 torchvision ; sys_platform == 'win32'
 torchaudio ; sys_platform == 'win32'
 
-tensorflow==2.20.0 ; python_version >= '3.13'
+# Colab ships TensorFlow 2.21 with protobuf 6; keeping both avoids a 620 MB downgrade and pip dependency conflicts
+tensorflow>=2.21,<2.22 ; sys_platform == 'linux' and python_version >= '3.13'
+tensorflow==2.20.0 ; sys_platform != 'linux' and python_version >= '3.13'
 tensorflow==2.19.0 ; python_version < '3.13'
 opencv-python>=4.12,<5.1
 insightface==0.7.3
@@ -16,7 +18,8 @@ pillow>=11.1,<13
 # Colab ships PyTorch with CUDA 13; ONNX Runtime GPU 1.27+ is the CUDA 13 build, 1.23.2 stays on CUDA 12 for the Windows torch above
 onnxruntime-gpu==1.30.0 ; sys_platform == 'linux'
 onnxruntime-gpu==1.23.2 ; sys_platform == 'win32'
-protobuf>=5.28.3,<6
+protobuf>=6.31.1,<8 ; sys_platform == 'linux' and python_version >= '3.13'
+protobuf>=5.28.3,<6 ; sys_platform != 'linux' or python_version < '3.13'
 tqdm>=4.67,<5
 ipywidgets>=8.1,<9
 gfpgan==1.3.8

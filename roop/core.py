@@ -8,11 +8,12 @@ if any(arg.startswith('--execution-provider') for arg in sys.argv):
 # reduce tensorflow log level
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
 import warnings
-from typing import List
+from typing import Any, List
 import platform
 import signal
 import shutil
 import argparse
+import threading
 # torch must load its cuda and cudnn libraries before onnxruntime and tensorflow, otherwise the face enhancer crashes
 import torch
 import onnxruntime
@@ -91,6 +92,26 @@ def suggest_execution_threads() -> int:
     if 'CUDAExecutionProvider' in onnxruntime.get_available_providers():
         return 8
     return 1
+
+
+def serialize_cuda_inference() -> None:
+    # With ONNX Runtime 1.30 on the cuDNN 9.24 that Colab's PyTorch ships, convolutions launched concurrently from
+    # several frame threads intermittently fail mid-video with "CUDNN_FE failure 11: CUDNN_BACKEND_API_FAILED".
+    # One inference at a time removes the failure; the frame threads still overlap decoding, alignment and pasting,
+    # so a T4 keeps the same frame rate.
+    if 'CUDAExecutionProvider' not in roop.globals.execution_providers:
+        return
+    session_run = onnxruntime.InferenceSession.run
+    if getattr(session_run, 'roop_serialized', False):
+        return
+    run_lock = threading.Lock()
+
+    def serialized_run(self: onnxruntime.InferenceSession, *args: Any, **kwargs: Any) -> Any:
+        with run_lock:
+            return session_run(self, *args, **kwargs)
+
+    serialized_run.roop_serialized = True  # type: ignore[attr-defined]
+    onnxruntime.InferenceSession.run = serialized_run  # type: ignore[method-assign]
 
 
 def limit_resources() -> None:
@@ -215,6 +236,7 @@ def run() -> None:
         if not frame_processor.pre_check():
             return
     limit_resources()
+    serialize_cuda_inference()
     if roop.globals.headless:
         start()
     else:
