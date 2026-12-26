@@ -4,17 +4,21 @@ torch==2.7.0 ; sys_platform == 'win32'
 torchvision ; sys_platform == 'win32'
 torchaudio ; sys_platform == 'win32'
 
-# Colab ships TensorFlow 2.21 with protobuf 6; keeping both avoids a 620 MB downgrade and pip dependency conflicts
-tensorflow>=2.21,<2.22 ; sys_platform == 'linux' and python_version >= '3.13'
+# On Colab (Linux, Python 3.13) keep the TensorFlow, OpenCV and Pillow the image ships. Colab's TensorFlow comes with a
+# matching tensorflow_cudaXX plugin: replacing TensorFlow alone with another release (2.22 -> 2.21 in December 2026)
+# made ONNX Runtime crash with a segmentation fault while creating its CUDA sessions, and the downgrades cost 650 MB
+tensorflow>=2.21,<3 ; sys_platform == 'linux' and python_version >= '3.13'
 tensorflow==2.20.0 ; sys_platform != 'linux' and python_version >= '3.13'
 tensorflow==2.19.0 ; python_version < '3.13'
-opencv-python>=4.12,<5.1
+opencv-python>=4.12,<6 ; sys_platform == 'linux'
+opencv-python>=4.12,<5.1 ; sys_platform != 'linux'
 insightface==0.7.3
 onnx>=1.17,<1.23
 customtkinter>=5.2.2,<6
 psutil>=6.1,<8
 tkinterdnd2>=0.4.3,<1
-pillow>=11.1,<13
+pillow>=11.1,<14 ; sys_platform == 'linux'
+pillow>=11.1,<13 ; sys_platform != 'linux'
 # Colab ships PyTorch with CUDA 13; ONNX Runtime GPU 1.27+ is the CUDA 13 build, 1.23.2 stays on CUDA 12 for the Windows torch above
 onnxruntime-gpu==1.30.0 ; sys_platform == 'linux'
 onnxruntime-gpu==1.23.2 ; sys_platform == 'win32'
